@@ -273,7 +273,7 @@ streamlit run app.py
 
 ## Deployment and automation
 
-The dashboard runs on Streamlit Community Cloud from `main`, and the data keeps itself current. A weekly GitHub Actions workflow ([`.github/workflows/update-data.yml`](.github/workflows/update-data.yml), Mondays 03:17 UTC, plus a manual trigger) runs the pipeline incrementally: it downloads any new OPERA scenes, extends the time series, re-renders the scene overlays and commits the changed artefacts back to the repository, which triggers a fresh Streamlit deploy. Because the pipeline only processes dates that are not already cached, a run with no new scene commits nothing. A guard step refuses to commit a shortened time series, so a partial run can never overwrite the good data. The only credential the workflow needs is a NASA Earthdata login, held as a repository secret.
+The dashboard runs on Streamlit Community Cloud from `main`, and the data keeps itself current. A weekly GitHub Actions workflow ([`.github/workflows/update-data.yml`](.github/workflows/update-data.yml), Mondays 03:17 UTC, plus a manual trigger) runs the pipeline incrementally: it downloads any new OPERA scenes, extends the time series, re-renders the scene overlays and commits the changed artefacts back to the repository, which triggers a fresh Streamlit deploy. Because the pipeline only processes dates that are not already cached, a run with no new scene commits nothing. Dates already published are taken over from the committed time series, so a lost Actions cache cannot change or drop them. A guard step refuses to commit a shortened time series, so a partial run can never overwrite the good data. The only credential the workflow needs is a NASA Earthdata login, held as a repository secret.
 
 ---
 

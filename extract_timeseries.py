@@ -465,6 +465,20 @@ def save_cache(name: str, cache: dict):
     (CACHE_DIR / f"{name}.json").write_text(json.dumps(cache))
 
 
+def keep_published(cache: dict, stem: str):
+    """Take every date already in the committed series as an 'ok' entry. A date
+    can have several OPERA granules per MGRS tile (second pass, reprocessing) that
+    share one file name in the store, so a rebuild after a lost cache may pick
+    another one and drop a published date. Published values therefore stay."""
+    parquet_path = OUTPUT_DIR / f"{stem}.parquet"
+    if not HAS_PANDAS or not parquet_path.exists():
+        return
+    for row in pd.read_parquet(parquet_path).to_dict("records"):
+        date_str = row.pop("date").strftime("%Y%m%d")
+        if cache.get(date_str, {}).get("status") != "ok":
+            cache[date_str] = {"status": "ok", **row}
+
+
 def _needs_recompute(entry: dict, sensor: str) -> bool:
     """For --recompute: does this cached date need a fresh store read+compute, or
     can we trust its cached skip decision? We only re-read dates that produce (or
@@ -495,6 +509,8 @@ def prepare_cache(name: str, sensor: str, refresh: bool, recompute: bool) -> dic
     if refresh:
         return {}
     cache = load_cache(name)
+    if not recompute:
+        keep_published(cache, f"{name.removesuffix('_hls')}_timeseries")
     if recompute:
         before = len(cache)
         cache = {date_str: entry for date_str, entry in cache.items()
