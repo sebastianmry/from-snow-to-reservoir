@@ -91,7 +91,12 @@ def make_mock_data(aoi_key: str) -> pd.DataFrame:
     })
 
 
-@st.cache_data(show_spinner=False)
+# The weekly bot commits new data while the app keeps running. Without an expiry
+# the cache would serve the old series until the next reboot.
+DATA_TTL_SECONDS = 3600
+
+
+@st.cache_data(show_spinner=False, ttl=DATA_TTL_SECONDS)
 def load_timeseries(aoi_key: str) -> tuple[pd.DataFrame, bool]:
     """Load HLS parquet timeseries (snow / glacier). Returns (timeseries_df, is_mock)."""
     path = Path(f"{aoi_key}_timeseries.parquet")
@@ -102,7 +107,7 @@ def load_timeseries(aoi_key: str) -> tuple[pd.DataFrame, bool]:
     return make_mock_data(aoi_key), True
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, ttl=DATA_TTL_SECONDS)
 def load_s1_timeseries(aoi_key: str) -> tuple[pd.DataFrame, bool]:
     """Load DSWx-S1 parquet timeseries (water surface). Returns (timeseries_df, is_mock).
 
@@ -271,7 +276,7 @@ OVERLAY_DIR = STATIC_DIR / "overlays"
 OVERLAY_SENSORS = {"Water (S1)": "s1", "Snow & ice (HLS)": "hls"}
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, ttl=DATA_TTL_SECONDS)
 def load_overlay_index(aoi_key: str, sensor: str) -> dict | None:
     """Available pre-rendered scenes for one AOI+sensor: the date list and the
     shared geographic bounds. Returns None if render_overlays.py has not run."""
